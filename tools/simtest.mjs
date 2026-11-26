@@ -37,6 +37,14 @@ function fly(sortie, seconds, pilot) {
   fly(s, 60, () => ({ throttle: 0.55 }));
   check(Math.abs(s.plane.pos.y - y0) < 46 && !s.outcome, 'Hands-off cruise holds altitude', `${Math.round((s.plane.pos.y - y0) * FT)} ft drift, ${Math.round(s.plane.airspeed * KT)} kt`);
 }
+// 2b. a hands-off 30-degree bank is a real turn: at least 5 degrees a second, little height lost
+{
+  const s = createSortie(MISSIONS[1]);
+  const y0 = s.plane.pos.y, h0 = s.plane.heading;
+  fly(s, 10, (p) => ({ throttle: 0.7, roll: (0.52 - p.bank) * 2.5 }));
+  const turned = (((s.plane.heading - h0) * 180) / Math.PI + 360) % 360;
+  check(turned > 50 && Math.abs(s.plane.pos.y - y0) < 40, 'Hands-off 30-degree bank turns level', `${Math.round(turned)} deg in 10 s, ${Math.round((s.plane.pos.y - y0) * FT)} ft`);
+}
 // 3. idle power with the stick held back ends in a stall
 {
   const s = createSortie(MISSIONS[1]);

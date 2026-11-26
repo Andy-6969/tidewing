@@ -28,7 +28,7 @@ export function createSortie(mission) {
   const steps = JSON.parse(JSON.stringify(mission.steps));
   const sortie = {
     mission, plane, steps, index: 0, state: {}, time: 0, points: 0, bullseyes: 0,
-    wind: createWind(mission.wind), touchdowns: [], feed: [], warnings: [], outcome: null, cause: '',
+    wind: createWind(mission.wind), touchdowns: [], feed: [], warnings: [], outcome: null, cause: '', track: [], marks: [],
   };
   startStep(steps[0], sortie.state, plane);
   return sortie;
@@ -60,6 +60,14 @@ export function tickSortie(sortie, ctl, dt) {
   checkTerrainStrike(p, events);
   resolveGround(p, ctl, events, dt);
   for (const e of events) if (e.type === 'touchdown') sortie.touchdowns.push(e);
+  // flight recorder: a sample every half second for the debrief's track and altitude profile
+  if (sortie.time - (sortie.lastSample ?? -1) >= 0.5) {
+    sortie.lastSample = sortie.time;
+    sortie.track.push({ t: sortie.time, x: p.pos.x, y: p.pos.y, z: p.pos.z, kt: p.airspeed * 1.94384, stall: p.stalled });
+  }
+  for (const e of events) if (e.type === 'touchdown' || e.type === 'crash' || (e.type === 'note' && e.kind !== 'water' && e.kind !== 'info')) {
+    sortie.marks.push({ t: sortie.time, x: p.pos.x, y: p.pos.y, z: p.pos.z, type: e.type, kind: e.kind, label: e.type === 'touchdown' ? `${e.fpm} fpm` : e.type === 'crash' ? 'CRASH' : e.text?.split(' ')[0] });
+  }
 
   const step = currentStep(sortie);
   if (step) {

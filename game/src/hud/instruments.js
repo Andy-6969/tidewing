@@ -135,6 +135,10 @@ export function drawInstrumentPanel(g, box, plane, info) {
   vsiGauge(g, x0 + gap * 3, cy, r, fpm);
   const fuelFrac = plane.fuel / plane.spec.fuel;
   barGauge(g, x0 + gap * 4, cy, r, 'FUEL L', fuelFrac, fuelFrac < 0.15 ? RED : fuelFrac < 0.3 ? AMBER : GREEN, `${Math.round(plane.fuel)}`);
+  // endurance at the present throttle, under the fuel gauge
+  const endur = (plane.fuel / ((0.15 + 0.85 * plane.throttle) * plane.spec.burn)) * 60;
+  g.fillStyle = WHITE; g.font = 'bold 10px system-ui, sans-serif'; g.textAlign = 'center';
+  g.fillText(`${Math.floor(endur / 60)}:${String(Math.floor(endur % 60)).padStart(2, '0')} LEFT`, x0 + gap * 4, cy + r + 2);
   const rpm = plane.engineOn && plane.fuel > 0 ? 700 + plane.throttle * 1900 : 0;
   barGauge(g, x0 + gap * 5, cy, r, 'RPM', rpm / 2700, rpm > 2450 ? AMBER : GREEN, `${Math.round(rpm / 10) * 10}`);
 

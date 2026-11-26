@@ -2,3 +2,4 @@ out/
 .claude/
 node_modules/
 *.log
+playtest-last.jpg

@@ -119,7 +119,7 @@ function targetBox(g, t, W, H) {
   if (onScreen) {
     g.beginPath(); g.moveTo(x, y - 16); g.lineTo(x + 16, y); g.lineTo(x, y + 16); g.lineTo(x - 16, y); g.closePath(); g.stroke();
     g.fillText(`${label} · ${d}`, x, y - 24);
-    if (next) { g.fillStyle = 'rgba(255,207,107,0.8)'; g.font = '11px system-ui, sans-serif'; g.fillText(next, x, y + 32); }
+    if (next) { g.fillStyle = t.fuelShort ? '#ff8a6a' : 'rgba(255,207,107,0.9)'; g.font = 'bold 12px system-ui, sans-serif'; g.fillText(next, x, y + 34); }
   } else {
     // edge arrow pointing round to the target
     const ang = Math.atan2(y - H / 2, x - W / 2);

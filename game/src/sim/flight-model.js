@@ -87,16 +87,23 @@ export function stepFlight(plane, ctl, wind, dt) {
 
   // ---- rotation: the stick asks for rates, authority scales with airflow over the tail
   const authority = Math.min(1.15, (V / (s.cruise * 0.9)) ** 1.3) * (1 - plane.damage * 0.3);
-  const centred = Math.abs(ctl.pitch) < 0.05;
+  // auto-trim: the tail always settles toward the angle that holds the present load, so the stick
+  // asks for pitch rate on top of a trimmed aircraft (and can still pull it past the stall)
   let trimAlpha = 0;
-  if (centred && !plane.onGround) {
-    const need = (mass * G * Math.max(0.35, Math.cos(plane.bank))) / Math.max(qS, 1);
+  if (!plane.onGround) {
+    // a level turn needs the wing to carry weight / cos(bank): hands-off banking turns, not sinks
+    const need = (mass * G) / Math.max(0.5, Math.cos(plane.bank)) / Math.max(qS, 1);
     trimAlpha = THREE.MathUtils.clamp((need - plane.cl0 - plane.flaps * 0.22) / s.clSlope, -0.06, 0.16);
   }
-  const weathervane = (trimAlpha - alpha) * 2.6 * Math.min(1, V / 20);
-  const targetPitch = ctl.pitch * s.pitchRate * authority + weathervane;
+  // on the wheels the gear, not the tail, holds the nose: a rotation stays put until lift-off
+  const weathervane = plane.onGround ? 0 : (trimAlpha - alpha) * 2.6 * Math.min(1, V / 20);
+  // turn coordination: a banked wing turns the aircraft at g·tan(bank)/V, which in body axes is a
+  // steady pitch rate of ω·sin(bank) and yaw rate of ω·cos(bank); fed forward so the nose tracks
+  const bankC = THREE.MathUtils.clamp(plane.bank, -1.05, 1.05);
+  const omega = plane.onGround || plane.stalled ? 0 : (G * Math.tan(bankC)) / Math.max(V, 12);
+  const targetPitch = ctl.pitch * s.pitchRate * authority + weathervane + omega * Math.sin(bankC);
   // rudder right (ctl.yaw > 0) is a negative turn about the body's up axis
-  const targetYaw = -ctl.yaw * s.yawRate * authority - beta * 2.2 * Math.min(1, V / 20);
+  const targetYaw = -ctl.yaw * s.yawRate * authority - beta * 2.2 * Math.min(1, V / 20) - omega * Math.cos(bankC);
   const targetRoll = -ctl.roll * s.rollRate * authority;
   const k = 1 - Math.exp(-dt * 7);
   plane.rates.x += (targetPitch - plane.rates.x) * k;

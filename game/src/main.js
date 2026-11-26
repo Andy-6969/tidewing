@@ -48,6 +48,7 @@ const app = {
   camMode: 0, result: null, idle: 0,
 };
 const params = new URLSearchParams(location.search);
+window.tidewing = app; // read-only handle for tools/playtest.mjs
 
 function setWeather(key) {
   if (sky.weatherKey === key) return;
@@ -138,7 +139,13 @@ export function drawFrame(W, H, now) {
     const pr = project(v, W, H - Math.round(Math.min(170, H * 0.22)));
     const dist = v.distanceTo(p.pos);
     bugDeg = ((Math.atan2(tgt.x - p.pos.x, -(tgt.z - p.pos.z)) * 180) / Math.PI + 360) % 360;
-    target = { ...pr, dist, label: tgt.label, next: s.index + 1 < s.steps.length ? `THEN: ${s.steps[s.index + 1].type.toUpperCase()}` : '' };
+    // fuel planning: time to the target at the present ground speed against the endurance left
+    const gs = Math.max(8, Math.hypot(p.vel.x, p.vel.z));
+    const eta = dist / gs;
+    const endurance = (p.fuel / ((0.15 + 0.85 * p.throttle) * p.spec.burn)) * 60;
+    const fuelNote = endurance > eta * 1.5 ? 'FUEL OK' : endurance > eta ? 'FUEL TIGHT' : 'FUEL SHORT';
+    const next = s.index + 1 < s.steps.length ? ` · THEN ${s.steps[s.index + 1].type.toUpperCase()}` : '';
+    target = { ...pr, dist, label: tgt.label, next: `ETA ${Math.floor(eta / 60)}:${String(Math.round(eta % 60)).padStart(2, '0')} · ${fuelNote}${next}`, fuelShort: fuelNote !== 'FUEL OK' };
   }
   const fpmPt = p.airspeed > 10 && !p.onGround ? project(p.pos.clone().addScaledVector(p.vel, 6), W, H) : null;
   drawHud(hg, W, H, {

@@ -1,6 +1,6 @@
 // The caution panel: which warnings are lit this frame, most urgent first, plus the one-shot
 // call-outs the HUD flashes (NEAR MISS for skimming terrain fast, GUST, ENGINE OUT).
-import { heightAt } from '../world/islands.js';
+import { heightAt, AIRFIELDS, runwayFrame } from '../world/islands.js';
 
 const KT = 1.94384;
 
@@ -25,7 +25,8 @@ export function updateWarnings(sortie, events) {
   // near miss: fast and very low over land that is not a runway, at most every 4 s
   const ground = heightAt(p.pos.x, p.pos.z);
   sortie.nearMissCool = Math.max(0, (sortie.nearMissCool || 0) - 1 / 120);
-  if (!p.onGround && ground > 3 && p.agl < 14 && p.airspeed * KT > 70 && sortie.nearMissCool === 0) {
+  const onFinal = AIRFIELDS.some((f) => { const r = runwayFrame(f, p.pos.x, p.pos.z); return Math.abs(r.across) < 150 && Math.abs(r.along) < f.length / 2 + 1500; });
+  if (!p.onGround && !onFinal && ground > 3 && p.agl < 14 && p.airspeed * KT > 70 && sortie.nearMissCool === 0) {
     sortie.nearMissCool = 4;
     sortie.points += 40;
     events.push({ type: 'note', kind: 'near', text: `NEAR MISS ${Math.round(p.agl * 3.28)} ft +40`, score: 40 });

@@ -44,7 +44,9 @@ export function resolveGround(plane, input, events, dt) {
   const wheels = plane.pos.y - s.gearHeight;
   const aglBefore = wheels - surf.h;
   plane.agl = aglBefore;
-  if (aglBefore > 0.05) {
+  // airborne once the wheels are clear, or the wing is already carrying the climb (a step at
+  // 120 Hz moves a 4 m/s climb only 3 cm, which must not be snapped back onto the runway)
+  if (aglBefore > 0.05 || (!plane.onGround && aglBefore > 0) || (plane.onGround && plane.vel.y > 0.4 && aglBefore > -0.02)) {
     if (plane.onGround) { plane.onGround = false; events.push({ type: 'liftoff', field: plane.rollingOn?.id }); }
     return;
   }
@@ -88,7 +90,9 @@ export function resolveGround(plane, input, events, dt) {
   const e = new THREE.Euler().setFromQuaternion(plane.quat, 'YXZ');
   e.z *= 0.85;
   if (e.x < 0) e.x *= 0.8;
-  if (plane.airspeed < s.cruise * 0.55) e.x = Math.min(e.x, 0.12);
+  // below rotation speed the nose wheel sinks back; above it the tail can sit down to 14 degrees
+  if (plane.airspeed < s.cruise * 0.5) e.x *= 0.96;
+  e.x = Math.min(e.x, 0.24);
   plane.quat.setFromEuler(e);
   readAttitude(plane);
   if (!surf.water && !rwy && plane.airspeed > 9) return crash(plane, events, `Ran off the runway at ${Math.round(kt)} kt`);

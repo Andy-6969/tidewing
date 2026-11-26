@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { STEP } from './sim/step.js';
 import { readAttitude, launchAirborne } from './sim/flight-model.js';
-import { approachPilot } from './sim/autopilot.js';
+import { approachPilot, steerTo } from './sim/autopilot.js';
 import { fieldById } from './world/islands.js';
 import { groundY } from './missions/objectives.js';
 import { callout } from './fx/feel.js';
@@ -59,6 +59,21 @@ export function stageShot(params, k) {
     settle(k, 2.4, (p) => ({ ...hold, roll: (0.1 - p.bank) * 2, pitch: (-0.05 - p.pitch) * 2 - (p.vel.y + 2.4) * 0.08 }));
     callout(app.feel, 'BULLSEYE +150', 'good', true);
   }
+  if (kind === 'harbor') {
+    // short final into Port Amsel 04 over the strait, last gate ahead
+    startMission(2);
+    app.mode = 'shot';
+    const s = app.sortie;
+    s.index = 0; s.state.ring = 3; s.points = 420; s.bullseyes = 1; s.time = 118;
+    const r = s.steps[0].rings[3];
+    const a = (40 * Math.PI) / 180;
+    place(s.plane, r.x - Math.sin(a) * 330, r.y + 16, r.z + Math.cos(a) * 330, 40, 44, -3, -5);
+    s.plane.throttle = app.ctl.throttle = 0.5;
+    s.plane.flaps = 1;
+    s.plane.fuel = s.plane.spec.fuel * 0.64;
+    settle(k, 2.4, (p) => ({ ...hold, roll: (-0.08 - p.bank) * 2, pitch: (-0.05 - p.pitch) * 2 - (p.vel.y + 2.4) * 0.08 }));
+    callout(app.feel, 'RING +100', 'ring', false);
+  }
   if (kind === 'fire') {
     startMission(6);
     app.mode = 'shot';
@@ -86,8 +101,17 @@ export function stageShot(params, k) {
     const pilot = approachPilot(fld);
     if (kind === 'approach') { settle(k, 4, (p) => ({ ...hold, ...pilot(p) })); }
     else {
-      for (let t = 0; t < 120 && !s.outcome; t += 1 / 60) settle(k, 1 / 60, (p) => ({ ...hold, ...pilot(p) }));
-      s.time = 141;
+      // fly the whole mission from its start: the route coupler through the gates, then the
+      // approach coupler from the last gate to a full stop, so the recorder holds a real flight
+      startMission(2);
+      app.mode = 'shot';
+      const run = app.sortie;
+      for (let t = 0; t < 400 && !run.outcome; t += 1 / 60) {
+        settle(k, 1 / 60, (p) => {
+          if (run.index === 0) { const r = run.steps[0].rings[run.state.ring]; return { ...hold, ...steerTo(p, r) }; }
+          return { ...hold, ...pilot(p) };
+        });
+      }
       showDebrief();
       app.mode = 'shot';
       settle(k, 0.5);
