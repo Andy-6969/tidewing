@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TIDEWING · Archipelago Air Post · 12 missions, 4 aircraft, 5 airfields</title>
+<!--
+  TIDEWING: a bush-pilot flight game over an invented archipelago. Fly mail, cargo drops, fire
+  bombing, photo surveys, water rescues and air races in four aircraft across five islands.
+    src/sim/        flight model, ground contact, wind, warnings, the fixed 120 Hz step
+    src/missions/   the mission engine and one file per mission (m01-m12)
+    src/world/      islands heightfield, terrain, runways with PAPI, sky, mission markers
+    src/aircraft/   the fleet's numbers and the models built from parts
+    src/hud/        HUD tapes, lit instrument panel, moving map
+    src/ui/         campaign map and briefing, debrief
+-->
+<link rel="stylesheet" href="./style.css">
+<script type="importmap">
+{ "imports": { "three": "./vendor/three/three.module.min.js" } }
+</script>
+</head>
+<body>
+<canvas id="view"></canvas>
+<canvas id="hud"></canvas>
+<div id="screen"></div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

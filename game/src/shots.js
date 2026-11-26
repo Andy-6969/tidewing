@@ -1,0 +1,98 @@
+// Screenshot stager (?shot=cover|map|fire|debrief|storm|crash): puts a real sortie into a chosen
+// moment by placing the aircraft and running the real sim, camera and effects forward, then draws
+// one frame and sets the page title to "shot-ready" for tools/shots.mjs to capture.
+import * as THREE from 'three';
+import { STEP } from './sim/step.js';
+import { readAttitude, launchAirborne } from './sim/flight-model.js';
+import { approachPilot } from './sim/autopilot.js';
+import { fieldById } from './world/islands.js';
+import { groundY } from './missions/objectives.js';
+import { callout } from './fx/feel.js';
+
+function place(plane, x, y, z, headingDeg, speed, pitchDeg = 0, bankDeg = 0) {
+  plane.pos.set(x, y, z);
+  plane.quat.setFromEuler(new THREE.Euler((pitchDeg * Math.PI) / 180, -(headingDeg * Math.PI) / 180, -(bankDeg * Math.PI) / 180, 'YXZ'));
+  plane.onGround = false;
+  launchAirborne(plane, speed);
+  readAttitude(plane);
+}
+
+function settle(k, seconds, pilot) {
+  const { app, tick, cam, particles, emitWorld, stepParticles, updateCam } = k;
+  const frames = Math.round(seconds * 60);
+  for (let f = 0; f < frames; f++) {
+    const p = app.sortie.plane;
+    if (pilot) Object.assign(app.ctl, pilot(p, f / 60));
+    for (let i = 0; i < 2; i++) tick(STEP);
+    stepParticles(particles, 1 / 60);
+    emitWorld(particles, app.sortie, app.markers, 1 / 60);
+    updateCam(cam, app.sortie.plane, 1 / 60);
+  }
+}
+
+export function stageShot(params, k) {
+  const { app, startMission, showCampaign, showDebrief, drawFrame, hudCanvas } = k;
+  const kind = params.get('shot');
+  const ready = () => { document.title = 'shot-ready'; };
+  const W = hudCanvas.width, H = hudCanvas.height;
+  const hold = { pitch: 0, roll: 0, yaw: 0, brake: false, release: false };
+
+  if (kind === 'map') {
+    app.progress = { stars: { 1: 3, 2: 3, 3: 2, 4: 3, 5: 1 }, best: {} };
+    app.selected = 6;
+    showCampaign();
+    app.mode = 'shot';
+    drawFrame(W, H, performance.now());
+    return setTimeout(ready, 300);
+  }
+  if (kind === 'cover') {
+    startMission(1);
+    app.mode = 'shot';
+    const s = app.sortie;
+    s.index = 1; s.state.ring = 8; s.points = 950; s.bullseyes = 2; s.time = 152;
+    const r = s.steps[1].rings[8];
+    place(s.plane, r.x - 300, r.y + 16, r.z + 8, 89, 44, -3, 6);
+    s.plane.throttle = app.ctl.throttle = 0.55;
+    s.plane.fuel = s.plane.spec.fuel * 0.71;
+    s.plane.flaps = 1;
+    // hold a gentle 6-degree right bank and a level nose while the camera settles
+    settle(k, 2.4, (p) => ({ ...hold, roll: (0.1 - p.bank) * 2, pitch: (-0.05 - p.pitch) * 2 - (p.vel.y + 2.4) * 0.08 }));
+    callout(app.feel, 'BULLSEYE +150', 'good', true);
+  }
+  if (kind === 'fire') {
+    startMission(6);
+    app.mode = 'shot';
+    const s = app.sortie;
+    s.index = 3; s.steps[1].fires[0].out = true; s.points = 450; s.time = 141;
+    const f = s.steps[3].fires[0];
+    s.plane.tankLoad = 800;
+    // run in toward the second fire, tank full, a few seconds before the drop
+    const gy = groundY(f.x, f.z);
+    place(s.plane, f.x - 520, 150, f.z + 90, 80, 46, -3, 0);
+    s.plane.throttle = app.ctl.throttle = 0.8;
+    settle(k, 5.6, (p) => ({ ...hold, roll: (-0.05 - p.bank) * 2, pitch: (125 + gy - p.pos.y) * 0.01 - p.vel.y * 0.05 }));
+  }
+  if (kind === 'debrief' || kind === 'approach') {
+    startMission(2);
+    app.mode = 'shot';
+    const s = app.sortie;
+    s.index = 1; s.points = 300; s.bullseyes = 1;
+    const fld = fieldById('AMS');
+    const a = (fld.heading * Math.PI) / 180;
+    const back = kind === 'approach' ? 1500 : 1300;
+    const tx = fld.x - Math.sin(a) * (fld.length / 2 + back), tz = fld.z + Math.cos(a) * (fld.length / 2 + back);
+    place(s.plane, tx, fld.elev + 2 + back * Math.tan((3 * Math.PI) / 180), tz, fld.heading, 38, -2, 0);
+    s.plane.flaps = 1;
+    const pilot = approachPilot(fld);
+    if (kind === 'approach') { settle(k, 4, (p) => ({ ...hold, ...pilot(p) })); }
+    else {
+      for (let t = 0; t < 120 && !s.outcome; t += 1 / 60) settle(k, 1 / 60, (p) => ({ ...hold, ...pilot(p) }));
+      s.time = 141;
+      showDebrief();
+      app.mode = 'shot';
+      settle(k, 0.5);
+    }
+  }
+  drawFrame(W, H, performance.now());
+  setTimeout(() => { drawFrame(W, H, performance.now()); ready(); }, 250);
+}

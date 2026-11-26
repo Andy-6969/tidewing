@@ -1,0 +1,58 @@
+# tidewing
+
+[![make.fun · best-flight-game-20261126-0057](https://make.fun/badge/best-flight-game-20261126-0057.svg)](https://make.fun/bounty/best-flight-game-20261126-0057?utm_source=github&utm_medium=readme&utm_campaign=best-flight-game-20261126-0057)
+[![rank](https://make.fun/badge/best-flight-game-20261126-0057/Andy-6969/tidewing/rank.svg)](https://make.fun/bounty/best-flight-game-20261126-0057/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-flight-game-20261126-0057)
+[![reward](https://make.fun/badge/best-flight-game-20261126-0057/Andy-6969/tidewing/reward.svg)](https://make.fun/bounty/best-flight-game-20261126-0057?utm_source=github&utm_medium=readme&utm_campaign=best-flight-game-20261126-0057)
+
+**TIDEWING: Archipelago Air Post** is a bush-pilot flight game for keyboard and mouse, built for the [make.fun](https://make.fun) "Make the best flight game" bounty. You fly the mail plane of the Saltmere Archipelago, an invented chain of five islands: ring courses, short mountain strips, cargo drops, fire bombing, photo surveys, a water rescue and an air race, in four aircraft that each fly differently. three.js, no network, every model, texture and sound made in code.
+
+![Final approach to Gullhaven 09](screenshots/1-final-approach.jpg)
+
+- **12 missions, 9 objective types**: take off, ring courses, land and stop, cargo drops onto target circles, scoop the sea, douse fires, photograph volcano vents below 300 ft, refuel stops and an open-water rescue. Each mission is one file in `game/src/missions/`.
+- **4 aircraft** from one flight model: Kestrel trainer, Sparrow STOL with four crates, Pelican amphibian with an 800 L belly tank, Swift racer that stalls hard.
+- **A real flight model** (`sim/flight-model.js`): lift from angle of attack with a stall past the critical angle, induced and parasite drag, thrust that fades with speed, control authority that grows with airflow, flaps. Stepped at a fixed 120 Hz (`sim/step.js`).
+- **Fuel and damage are decisions**: the Long Ferry starts with 34% fuel and needs a refuel stop; hard landings, overspeed and storm cells cost airframe, and damage costs lift and thrust.
+- **Landings graded** on sink rate, centreline and bank: BUTTER, SMOOTH, FIRM, HARD; crashes say what happened ("Stalled into the sea at 44 kt").
+- **Instruments that are flown**: speed and altitude tapes, heading tape with a target bug, pitch ladder and flight-path marker, a lit six-gauge panel, PAPI lights on every runway, moving map, caution lights (STALL, PULL UP, SINK RATE, LOW FUEL, OVERSPEED, TURBULENCE), NEAR MISS call-outs.
+- **Campaign** with three stars per mission, a debrief with rating letter, and progress saved in the browser.
+
+## Controls
+
+| | |
+|---|---|
+| W / S or ↑ / ↓ | pitch (S pulls back) |
+| A / D or ← / → | roll |
+| Q / E | rudder |
+| Shift / Ctrl, mouse wheel, 0-9 | throttle |
+| F | flaps (3 notches) |
+| Space | brakes |
+| B or left click | release crate / water |
+| C | camera: chase, far chase, cockpit |
+| click the view | fly with the mouse as the stick |
+| P / Esc | pause · R restart |
+
+## Run it
+
+```
+node serve.ts 8125        # then open http://localhost:8125
+node tools/simtest.mjs    # flight self-test: take-off, cruise, stall, autoland, crash, every mission
+node tools/shots.mjs      # retake the screenshots in headless Chrome (needs the server running)
+```
+
+`main.ts` hands the entry in: it copies `game/` and `screenshots/` to `/output` and writes `dossier.json` with the kit's `vendor/makefun-game.ts`.
+
+## Layout
+
+```
+game/index.html          page, import map for the vendored three.js
+game/src/sim/            flight-model, ground-contact, wind, warnings, sortie, step (fixed 120 Hz), autopilot
+game/src/missions/       objectives (the mission engine), campaign, m01 … m12
+game/src/world/          islands (heightfield), terrain, airfields (runways, PAPI), sky, markers
+game/src/aircraft/       fleet (numbers), model (built from parts, moving control surfaces)
+game/src/hud/            hud (tapes, ladder, cautions), instruments (lit gauges), minimap
+game/src/ui/             campaign-screen, debrief-screen
+game/src/fx/             particles, feel (shake, slow-mo, call-outs)
+game/src/camera/         chase-cam
+```
+
+MIT licensed. three.js is vendored as its minified build under `game/vendor/three/` (MIT).

@@ -1,0 +1,67 @@
+/* TIDEWING screens: a sea-chart palette (paper, navy ink, signal orange) over the 3D view. */
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #0c1a26; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; color: #1d2433; }
+#view, #hud { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
+#hud { pointer-events: none; }
+#screen { position: fixed; inset: 0; pointer-events: none; }
+#screen.full, #screen.over { pointer-events: auto; }
+#screen.over { display: grid; place-items: center; background: rgba(8, 16, 24, 0.35); }
+
+/* campaign */
+.campaign { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr 400px; grid-template-rows: 78px 1fr 92px; gap: 14px; padding: 16px 22px;
+  background: linear-gradient(180deg, rgba(244,239,227,0.96), rgba(232,226,210,0.97)); }
+.campaign header { grid-column: 1 / 3; display: flex; align-items: center; gap: 28px; border-bottom: 3px solid #1d2433; }
+.brand h1 { margin: 0; font-size: 44px; letter-spacing: 6px; font-weight: 900; color: #1d2433; line-height: 1; }
+.brand p { margin: 2px 0 0; font-size: 13px; letter-spacing: 4px; text-transform: uppercase; color: #e2711d; font-weight: 800; }
+.counts { font-size: 17px; color: #39445a; }
+.counts b { font-size: 26px; color: #e2711d; margin: 0 4px 0 12px; }
+.total { margin-left: auto; font-size: 24px; font-weight: 900; color: #b8860b; }
+.chartwrap { display: grid; place-items: center; min-height: 0; }
+#chart { height: 100%; max-height: 560px; aspect-ratio: 1; border: 3px solid #1d2433; border-radius: 10px; box-shadow: 6px 6px 0 rgba(29,36,51,0.25); cursor: pointer; }
+.brief { background: #fffdf6; border: 3px solid #1d2433; border-radius: 12px; padding: 16px 18px; overflow: hidden; box-shadow: 6px 6px 0 rgba(29,36,51,0.25); }
+.eyebrow { font-size: 12px; letter-spacing: 2px; font-weight: 800; color: #e2711d; }
+.brief h2 { margin: 2px 0 6px; font-size: 30px; font-weight: 900; }
+.blurb { margin: 0 0 8px; font-size: 14px; line-height: 1.35; }
+.steps { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 4px; }
+.steps li { background: #f1ece0; border-radius: 6px; padding: 5px 8px; font-size: 13px; font-weight: 700; }
+.steps em { font-style: normal; display: inline-block; width: 22px; color: #e2711d; }
+.facts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 10px; }
+.facts div { background: #1d2433; color: #fff; border-radius: 6px; padding: 5px 6px; font-size: 13px; font-weight: 800; }
+.facts small { display: block; font-size: 9px; letter-spacing: 1px; color: #ffcf6b; }
+.plane { border-top: 2px dashed #c9c1ad; padding-top: 8px; }
+.pname b { font-size: 16px; } .pname span { font-size: 12px; color: #e2711d; font-weight: 800; text-transform: uppercase; }
+.stat { display: grid; grid-template-columns: 92px 1fr; align-items: center; font-size: 10px; font-weight: 800; letter-spacing: 1px; margin: 3px 0; }
+.stat i { height: 8px; background: #e3dccb; border-radius: 4px; overflow: hidden; } .stat b { display: block; height: 100%; background: #2f6fd6; }
+.plane p { margin: 6px 0 0; font-size: 12px; }
+.tip { font-size: 12px; background: #fff4d6; border-left: 4px solid #f2c230; padding: 6px 8px; margin: 8px 0; }
+.row { display: flex; gap: 10px; align-items: center; justify-content: space-between; }
+.stars { font-size: 22px; color: #e0a800; letter-spacing: 2px; }
+button { font: inherit; font-weight: 900; font-size: 15px; letter-spacing: 1px; border: 3px solid #1d2433; background: #fff; color: #1d2433; padding: 9px 14px; border-radius: 8px; cursor: pointer; box-shadow: 3px 3px 0 #1d2433; }
+button:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 #1d2433; }
+#fly, button.primary { background: #e2711d; color: #fff; }
+button:disabled { opacity: 0.4; cursor: default; }
+.hangar { grid-column: 1 / 3; display: flex; gap: 12px; align-items: center; border-top: 3px solid #1d2433; padding-top: 10px; }
+.hcard { display: grid; grid-template-columns: 34px 1fr; grid-template-rows: auto auto; column-gap: 8px; background: #fffdf6; border: 2px solid #1d2433; border-radius: 8px; padding: 6px 10px; min-width: 150px; }
+.hcard.on { background: #1d2433; color: #fff; }
+.hcard i { grid-row: 1 / 3; width: 30px; height: 30px; border-radius: 50%; border: 5px solid; }
+.hcard b { font-size: 13px; } .hcard span { font-size: 11px; color: #e2711d; font-weight: 800; }
+.keys { margin-left: auto; font-size: 12px; color: #39445a; max-width: 420px; text-align: right; }
+
+/* debrief and pause */
+.debrief, .pause { background: #fffdf6; border: 4px solid #1d2433; border-radius: 16px; padding: 22px 30px; width: min(640px, 92vw); box-shadow: 8px 8px 0 rgba(0,0,0,0.35); text-align: center; }
+.debrief h2 { margin: 4px 0 8px; font-size: 40px; font-weight: 900; letter-spacing: 2px; }
+.debrief.win h2 { color: #1f8f4e; } .debrief.lose h2 { color: #d23b2a; }
+.grade { display: flex; align-items: center; justify-content: center; gap: 18px; }
+.grade b { font-size: 64px; width: 92px; height: 92px; line-height: 88px; border-radius: 50%; background: #1d2433; color: #ffcf6b; }
+.grade span { font-size: 40px; color: #e0a800; letter-spacing: 4px; }
+.cause { font-size: 24px; font-weight: 800; margin: 6px 0; }
+.progress { color: #5a6478; margin: 0 0 8px; }
+.debrief table { margin: 12px auto; border-collapse: collapse; width: 70%; font-size: 16px; }
+.debrief td { padding: 4px 8px; border-bottom: 1px dashed #c9c1ad; text-align: left; font-weight: 700; }
+.debrief td + td { text-align: right; font-family: ui-monospace, monospace; }
+.debrief tr.sum td { border-top: 3px solid #1d2433; border-bottom: none; font-size: 20px; font-weight: 900; color: #e2711d; }
+.cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 10px 0 16px; }
+.cards div { background: #1d2433; color: #fff; border-radius: 8px; padding: 8px 4px; display: grid; }
+.cards small { font-size: 10px; letter-spacing: 1px; color: #ffcf6b; } .cards b { font-size: 19px; } .cards span { font-size: 11px; color: #b9c4d6; }
+.debrief .row { justify-content: center; }
+.pause h2 { margin: 0; font-size: 36px; }
