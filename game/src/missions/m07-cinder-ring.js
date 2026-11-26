@@ -21,6 +21,6 @@ export default {
   par: 85,
   limit: 240,
   brief: 'Air race qualifier. Nine rings round the volcano, last one through the crater rim.',
-  tip: 'The Swift rolls fast and stalls hard: never pull hard below 90 kt.',
+  tip: 'The Swift rolls fast and stalls hard: never pull hard below 90 kt. Gear up (G) is worth seconds.',
   steps: [{ type: 'rings', rings: ringsAlong(pts, 30) }],
 };

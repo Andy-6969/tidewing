@@ -53,7 +53,7 @@ export const FLEET = {
     mass: 820, wingArea: 10.5, thrust: 5600, cruise: 68,
     clSlope: 5.4, stallAlpha: 0.24, cd0: 0.024, inducedK: 0.065,
     rollRate: 3.4, pitchRate: 1.6, yawRate: 0.7,
-    vne: 120, fuel: 40, burn: 11, cargo: 0, tank: 0,
+    vne: 120, fuel: 40, burn: 11, cargo: 0, tank: 0, retract: true,
     gearHeight: 1.2,
   },
 };

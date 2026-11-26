@@ -1,6 +1,7 @@
 // Keyboard and mouse to stick, rudder, throttle and switches.
 //   W/S or ↑/↓ pitch (S pulls back) · A/D or ←/→ roll · Q/E rudder · Shift/Ctrl or wheel throttle
-//   F flaps · Space brakes · B release (crate or water) · C camera · P pause · R restart
+//   F flaps · G gear (Swift) · M mixture · Space brakes · B release (crate or water) · C camera
+//   P pause · R restart
 // Mouse flying: click the view to capture the pointer; moving the mouse moves the stick, which
 // springs back to centre when you stop. Keys ease in over a tenth of a second so taps are gentle.
 const keys = new Set();
@@ -59,6 +60,8 @@ export function readControls(ctl, plane, dt) {
   for (let i = 1; i <= 9; i++) if (pressed(`Digit${i}`)) ctl.throttle = i / 9;
   if (pressed('Digit0')) ctl.throttle = 0;
   if (pressed('KeyF')) plane.flaps = (plane.flaps + 1) % 3;
+  if (pressed('KeyG') && plane.spec.retract && !plane.onGround) plane.gearDown = !plane.gearDown;
+  if (pressed('KeyM')) plane.lean = !plane.lean;
   ctl.brake = held('Space');
   ctl.release = pressed('KeyB') || pressed('MouseRelease');
   return ctl;

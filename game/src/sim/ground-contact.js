@@ -65,6 +65,7 @@ export function resolveGround(plane, input, events, dt) {
     if (!surf.water && !rwy && kt > 25) return crash(plane, events, `Hit ${place} at ${Math.round(kt)} kt, ${Math.round(Math.max(0, plane.pos.y) * FT)} ft`);
     if (plane.stalled && fpm > 500) return crash(plane, events, `Stalled into ${place} at ${Math.round(kt)} kt`);
     if (fpm > 900) return crash(plane, events, `Slammed into ${place}: sank ${Math.round(fpm)} ft/min`);
+    if (!plane.gearDown && !surf.water) return crash(plane, events, `Landed gear-up on ${place}: belly slide at ${Math.round(kt)} kt`);
     if (Math.abs(bank) > 14) return crash(plane, events, `Caught a wingtip on ${place}: ${Math.round(Math.abs(bank))}° bank`);
     if (pitch < -6) return crash(plane, events, `Nosed into ${place} at ${Math.round(kt)} kt`);
     if (kt > s.vne * KT * 0.9) return crash(plane, events, `Too fast for ${place}: ${Math.round(kt)} kt`);

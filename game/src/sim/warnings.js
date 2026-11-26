@@ -18,6 +18,10 @@ export function updateWarnings(sortie, events) {
   if (p.fuel <= 0) w.push({ id: 'ENGINE OUT', level: 3 });
   else if (p.fuel < p.spec.fuel * 0.15) w.push({ id: 'LOW FUEL', level: 2 });
   if (p.damage > 0.5) w.push({ id: 'DAMAGE', level: 2 });
+  // a retractable gear left up below 300 ft, slow, with flaps out: the classic belly landing
+  if (p.spec.retract && !p.gearDown && !p.onGround && p.agl < 90 && (p.flaps > 0 || p.airspeed < p.spec.cruise * 0.75)) w.push({ id: 'GEAR UP', level: 3 });
+  // lean mixture at high power on a climb runs the engine hot
+  if (p.lean && p.throttle > 0.85 && p.vel.y > 3) w.push({ id: 'MIXTURE LEAN', level: 1 });
   if (sortie.wind.inStorm) w.push({ id: 'TURBULENCE', level: 1 });
   else if (sortie.wind.gusting) w.push({ id: 'GUSTS', level: 1 });
   sortie.warnings = w.sort((a, b) => b.level - a.level);

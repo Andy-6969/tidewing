@@ -75,7 +75,32 @@ function fly(sortie, seconds, pilot) {
   const c = ev.find((e) => e.type === 'crash');
   check(!!c && s.outcome === 'failed', 'Diving into the sea crashes', c?.cause);
 }
-// 6. every mission: target exists, start is clear of terrain, rings sit above ground
+// 6. lean mixture stretches the tank; rich gives more climb
+{
+  const run = (lean) => {
+    const s = createSortie(MISSIONS[2]);
+    s.plane.pos.y = 700; s.plane.lean = lean;
+    const f0 = s.plane.fuel, y0 = s.plane.pos.y;
+    fly(s, 30, (p) => ({ throttle: 1, pitch: 0, roll: -p.bank * 1.5 }));
+    return { burnt: f0 - s.plane.fuel, climb: s.plane.pos.y - y0 };
+  };
+  const rich = run(false), lean = run(true);
+  check(lean.burnt < rich.burnt * 0.8 && lean.climb < rich.climb, 'Lean mixture burns less and climbs less', `burn ${rich.burnt.toFixed(2)} → ${lean.burnt.toFixed(2)} L, climb ${Math.round(rich.climb)} → ${Math.round(lean.climb)} m`);
+}
+// 7. Swift: a gear-up touchdown on a runway is a belly landing; gear down is a landing
+{
+  const f = AIRFIELDS[0];
+  const land = (gearDown) => {
+    const m = MISSIONS.find((x) => x.aircraft === 'swift') || MISSIONS[0];
+    const s = createSortie({ ...m, aircraft: 'swift', start: { air: { x: f.x - 200, y: f.elev + 1.2 + 1.5, z: f.z, heading: 90, speed: 36 } }, steps: [{ type: 'land', field: 'GUL' }] });
+    s.plane.gearDown = gearDown;
+    const ev = fly(s, 20, (p) => ({ throttle: 0, pitch: 0.15 - p.vel.y * 0.2, roll: -p.bank * 1.5, brake: p.onGround }));
+    return ev.find((e) => e.type === 'crash' || e.type === 'touchdown');
+  };
+  const up = land(false), down = land(true);
+  check(up?.type === 'crash' && /gear-up/.test(up.cause) && down?.type === 'touchdown', 'Swift gear-up landing crashes, gear-down lands', `${up?.cause} / ${down?.type} ${down?.fpm ?? ''} fpm`);
+}
+// 8. every mission: target exists, start is clear of terrain, rings sit above ground
 for (const m of MISSIONS) {
   const s = createSortie(m);
   const t = currentTarget(s);

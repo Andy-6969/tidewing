@@ -8,9 +8,12 @@ import { createClock, advance } from './sim/step.js';
 import { MISSIONS, loadProgress, saveResult, scoreSortie } from './missions/campaign.js';
 import { FLEET, FLEET_ORDER, stallSpeed } from './aircraft/fleet.js';
 import { buildAircraft, animateAircraft } from './aircraft/model.js';
+import { endurance } from './sim/flight-model.js';
 import { buildTerrain } from './world/terrain.js';
 import { buildAirfields, updatePapi, windsockToward } from './world/airfields.js';
-import { buildSky, driftClouds, followCamera } from './world/sky.js';
+import { buildSky, driftClouds, followCamera, aimSun } from './world/sky.js';
+import { buildSea, animateSea } from './world/water.js';
+import { WORLD_SIZE } from './world/islands.js';
 import { buildMarkers, updateMarkers, mapMarks } from './world/markers.js';
 import { createChaseCam, updateCam, snapCam, CAMERA_MODES } from './camera/chase-cam.js';
 import { drawHud } from './hud/hud.js';
@@ -31,9 +34,14 @@ const hg = hudCanvas.getContext('2d');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.12;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFShadowMap;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(64, 16 / 9, 0.5, 40000);
 buildTerrain(scene);
+const sea = buildSea(scene, WORLD_SIZE * 4);
 const fields = buildAirfields(scene);
 let sky = buildSky(scene, 'clear');
 sky.weatherKey = 'clear';
@@ -127,6 +135,8 @@ export function drawFrame(W, H, now) {
     updateMarkers(app.markers, s, now);
     updatePapi(fields, p.pos);
     windsockToward(fields, s.wind.base);
+    aimSun(sky, p.pos);
+    animateSea(sea, s.wind.base, 1 / 60);
   }
   followCamera(sky, camera);
   renderer.render(scene, camera);
@@ -142,8 +152,8 @@ export function drawFrame(W, H, now) {
     // fuel planning: time to the target at the present ground speed against the endurance left
     const gs = Math.max(8, Math.hypot(p.vel.x, p.vel.z));
     const eta = dist / gs;
-    const endurance = (p.fuel / ((0.15 + 0.85 * p.throttle) * p.spec.burn)) * 60;
-    const fuelNote = endurance > eta * 1.5 ? 'FUEL OK' : endurance > eta ? 'FUEL TIGHT' : 'FUEL SHORT';
+    const left = endurance(p); // follows the mixture: leaning out can turn TIGHT into OK
+    const fuelNote = left > eta * 1.5 ? 'FUEL OK' : left > eta ? 'FUEL TIGHT' : 'FUEL SHORT';
     const next = s.index + 1 < s.steps.length ? ` · THEN ${s.steps[s.index + 1].type.toUpperCase()}` : '';
     target = { ...pr, dist, label: tgt.label, next: `ETA ${Math.floor(eta / 60)}:${String(Math.round(eta % 60)).padStart(2, '0')} · ${fuelNote}${next}`, fuelShort: fuelNote !== 'FUEL OK' };
   }
@@ -153,7 +163,7 @@ export function drawFrame(W, H, now) {
     objective: objectiveLine(s), warnings: s.warnings, feed: app.feel.feed, now,
     target, bugDeg, fpm: fpmPt && fpmPt.onScreen ? fpmPt : null, marks: mapMarks(s),
     wind: windReadout(s.wind), storm: s.mission.wind.storm, spec: { ...p.spec, stallKt: stallSpeed(p.spec, p.flaps) * 1.94384 },
-    hint: s.time < 12 && app.mode === 'flying' ? 'Shift/Ctrl throttle · W/S pitch · A/D roll · F flaps · B release · click to fly with the mouse' : '',
+    hint: s.time < 12 && app.mode === 'flying' ? 'Shift/Ctrl throttle · W/S pitch · A/D roll · F flaps · M mixture · G gear · B release · click to fly with the mouse' : '',
   });
 }
 

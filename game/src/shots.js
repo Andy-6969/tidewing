@@ -49,15 +49,31 @@ export function stageShot(params, k) {
     startMission(1);
     app.mode = 'shot';
     const s = app.sortie;
-    s.index = 1; s.state.ring = 8; s.points = 950; s.bullseyes = 2; s.time = 152;
-    const r = s.steps[1].rings[8];
-    place(s.plane, r.x - 300, r.y + 16, r.z + 8, 89, 44, -3, 6);
-    s.plane.throttle = app.ctl.throttle = 0.55;
-    s.plane.fuel = s.plane.spec.fuel * 0.71;
-    s.plane.flaps = 1;
-    // hold a gentle 6-degree right bank and a level nose while the camera settles
-    settle(k, 2.4, (p) => ({ ...hold, roll: (0.1 - p.bank) * 2, pitch: (-0.05 - p.pitch) * 2 - (p.vel.y + 2.4) * 0.08 }));
+    // ring 4 over the south bay, Highcrag's snow peak ahead, the coast and town on the right
+    s.index = 1; s.state.ring = 3; s.points = 450; s.bullseyes = 1; s.time = 74;
+    const r = s.steps[1].rings[3], from = s.steps[1].rings[2];
+    const hdg = (Math.atan2(r.x - from.x, -(r.z - from.z)) * 180) / Math.PI;
+    const a = (hdg * Math.PI) / 180;
+    place(s.plane, r.x - Math.sin(a) * 420, r.y + 28, r.z + Math.cos(a) * 420, hdg + 4, 52, -3, -8);
+    s.plane.throttle = app.ctl.throttle = 0.62;
+    s.plane.fuel = s.plane.spec.fuel * 0.82;
+    k.cam.mode = params.get('cam') || 'chase';
+    settle(k, 2.4, (p) => ({ ...hold, roll: (-0.12 - p.bank) * 2, pitch: (-0.06 - p.pitch) * 2 - (p.vel.y + 2) * 0.06 }));
     callout(app.feel, 'BULLSEYE +150', 'good', true);
+  }
+  if (kind === 'vista') {
+    // free viewpoint search: ?shot=vista&m=1&at=x,y,z,heading&cam=far&ring=3&bank=10
+    startMission(Number(params.get('m') || 1));
+    app.mode = 'shot';
+    const s = app.sortie;
+    const [x, y, z, h] = (params.get('at') || '0,300,2600,330').split(',').map(Number);
+    if (params.has('step')) s.index = Number(params.get('step'));
+    if (params.has('ring')) s.state.ring = Number(params.get('ring'));
+    place(s.plane, x, y, z, h, 46, -2, Number(params.get('bank') || 0));
+    k.cam.mode = params.get('cam') || 'chase';
+    s.plane.throttle = app.ctl.throttle = 0.55;
+    const bank = (Number(params.get('bank') || 0) * Math.PI) / 180;
+    settle(k, 2, (p) => ({ ...hold, roll: (bank - p.bank) * 2, pitch: (-0.04 - p.pitch) * 2 - p.vel.y * 0.05 }));
   }
   if (kind === 'harbor') {
     // short final into Port Amsel 04 over the strait, last gate ahead

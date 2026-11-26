@@ -1,7 +1,9 @@
 // The lit instrument panel along the bottom of the screen: six round gauges with bezels, painted
 // dials and needles (airspeed with its white flap arc, green arc and red line; attitude ball;
 // altimeter with hundreds and thousands hands; vertical speed; fuel; RPM), then the throttle
-// quadrant, flap notches, airframe and water-tank bars. Drawn on the HUD canvas every frame.
+// quadrant, flap notches, airframe and water-tank bars, the mixture switch with its live burn and
+// the gear lights. Drawn on the HUD canvas every frame.
+import { burnRate, endurance } from '../sim/flight-model.js';
 
 const AMBER = '#ffcf6b', WHITE = '#f4f1e8', RED = '#ff4b3a', GREEN = '#46d36b';
 
@@ -135,8 +137,8 @@ export function drawInstrumentPanel(g, box, plane, info) {
   vsiGauge(g, x0 + gap * 3, cy, r, fpm);
   const fuelFrac = plane.fuel / plane.spec.fuel;
   barGauge(g, x0 + gap * 4, cy, r, 'FUEL L', fuelFrac, fuelFrac < 0.15 ? RED : fuelFrac < 0.3 ? AMBER : GREEN, `${Math.round(plane.fuel)}`);
-  // endurance at the present throttle, under the fuel gauge
-  const endur = (plane.fuel / ((0.15 + 0.85 * plane.throttle) * plane.spec.burn)) * 60;
+  // endurance at the present throttle and mixture, under the fuel gauge
+  const endur = endurance(plane);
   g.fillStyle = WHITE; g.font = 'bold 10px system-ui, sans-serif'; g.textAlign = 'center';
   g.fillText(`${Math.floor(endur / 60)}:${String(Math.floor(endur % 60)).padStart(2, '0')} LEFT`, x0 + gap * 4, cy + r + 2);
   const rpm = plane.engineOn && plane.fuel > 0 ? 700 + plane.throttle * 1900 : 0;
@@ -173,4 +175,25 @@ export function drawInstrumentPanel(g, box, plane, info) {
   }
   g.fillStyle = WHITE; g.font = 'bold 11px system-ui, sans-serif';
   g.fillText(info.spec.name.toUpperCase(), sx, qy + qh + 13);
+
+  // engine and gear switches: mixture (M) and, on the Swift, the retractable gear (G)
+  const cx2 = sx + 100;
+  g.font = 'bold 10px system-ui, sans-serif';
+  g.fillStyle = AMBER; g.fillText('MIXTURE  M', cx2, qy + 10);
+  switchPair(g, cx2, qy + 16, 'RICH', 'LEAN', plane.lean ? 1 : 0, plane.lean ? '#5fc8ff' : GREEN);
+  g.fillStyle = AMBER; g.fillText(`BURN ${burnRate(plane).toFixed(1)} L/min`, cx2, qy + 44);
+  g.fillStyle = AMBER; g.fillText(plane.spec.retract ? 'GEAR  G' : 'GEAR FIXED', cx2, qy + 70);
+  const gearLit = plane.gearDown ? GREEN : plane.agl < 90 && !plane.onGround ? RED : WHITE;
+  for (let k = 0; k < 3; k++) { g.fillStyle = plane.gearDown ? gearLit : '#2b3038'; g.beginPath(); g.arc(cx2 + 8 + k * 24, qy + 84, 6, 0, Math.PI * 2); g.fill(); }
+  g.fillStyle = gearLit; g.fillText(plane.gearDown ? 'DOWN' : 'UP', cx2 + 76, qy + 88);
+}
+
+function switchPair(g, x, y, a, b, which, lit) {
+  for (let k = 0; k < 2; k++) {
+    g.fillStyle = which === k ? lit : '#2b3038';
+    g.beginPath(); g.roundRect(x + k * 44, y, 40, 14, 3); g.fill();
+    g.fillStyle = which === k ? '#0b0e12' : '#7a828c'; g.textAlign = 'center';
+    g.fillText(k ? b : a, x + k * 44 + 20, y + 11);
+  }
+  g.textAlign = 'left';
 }

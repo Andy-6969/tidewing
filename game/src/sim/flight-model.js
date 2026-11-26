@@ -23,6 +23,8 @@ export function createPlane(spec, at) {
     rates: new THREE.Vector3(), // body pitch, yaw, roll rates (rad/s)
     throttle: at.throttle ?? 0.7,
     flaps: 0, // 0, 1, 2 notches
+    gearDown: true, // only spec.retract aircraft can raise it
+    lean: false, // mixture: lean burns a quarter less fuel for a tenth less power
     fuel: spec.fuel,
     damage: 0, // 0..1
     tankLoad: 0, // litres of water aboard (Pelican)
@@ -71,13 +73,14 @@ export function stepFlight(plane, ctl, wind, dt) {
 
   // ---- forces
   const cl = liftCoefficient(plane, alpha) * health;
-  const cd = s.cd0 + s.inducedK * cl * cl + plane.flaps * 0.018 + plane.damage * 0.02 + (plane.tankLoad > 0 ? 0.006 : 0);
+  const gearDrag = s.retract && !plane.gearDown ? -0.009 : 0;
+  const cd = s.cd0 + gearDrag + s.inducedK * cl * cl + plane.flaps * 0.018 + plane.damage * 0.02 + (plane.tankLoad > 0 ? 0.006 : 0);
   _lift.copy(_u).addScaledVector(_air, -_u.dot(_air) / (V * V)).normalize().multiplyScalar(cl * qS);
   _force.copy(_lift);
   _force.addScaledVector(_air, -(cd * qS) / V);
   _force.addScaledVector(_r, -vr * q * s.wingArea * 0.035);
   const running = plane.engineOn && plane.fuel > 0;
-  const thrust = running ? plane.throttle * s.thrust * Math.max(0, 1 - V / (s.vne * 1.25)) * (1 - plane.damage * 0.35) : 0;
+  const thrust = running ? plane.throttle * s.thrust * Math.max(0, 1 - V / (s.vne * 1.25)) * (1 - plane.damage * 0.35) * (plane.lean ? 0.9 : 1) : 0;
   _force.addScaledVector(_f, thrust);
   const mass = s.mass + plane.tankLoad + plane.cargo * 60 + plane.fuel * 0.72;
   _force.y -= mass * G;
@@ -114,7 +117,7 @@ export function stepFlight(plane, ctl, wind, dt) {
   plane.quat.multiply(_dq).normalize();
 
   // ---- fuel and read-outs
-  if (running) plane.fuel = Math.max(0, plane.fuel - (0.15 + 0.85 * plane.throttle) * s.burn * (dt / 60));
+  if (running) plane.fuel = Math.max(0, plane.fuel - burnRate(plane) * (dt / 60));
   plane.airspeed = V;
   plane.alpha = alpha;
   plane.beta = beta;
@@ -122,6 +125,16 @@ export function stepFlight(plane, ctl, wind, dt) {
   plane.stalled = alpha > s.stallAlpha + plane.flaps * 0.05 && !plane.onGround && V > 3;
   plane.climb = plane.vel.y;
   readAttitude(plane);
+}
+
+// Litres a minute at the present throttle and mixture.
+export function burnRate(plane) {
+  return (0.15 + 0.85 * plane.throttle) * plane.spec.burn * (plane.lean ? 0.75 : 1);
+}
+
+// Seconds of flight left at the present burn.
+export function endurance(plane) {
+  return (plane.fuel / Math.max(0.01, burnRate(plane))) * 60;
 }
 
 export function readAttitude(plane) {

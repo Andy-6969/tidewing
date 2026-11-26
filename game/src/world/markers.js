@@ -22,12 +22,13 @@ export function buildMarkers(scene, sortie) {
   const group = new THREE.Group();
   scene.add(group);
   const out = { group, rings: [], fires: [], marks: [], drops: [], crates: [], rescue: null, scoop: null };
-  const ringMat = () => new THREE.MeshBasicMaterial({ color: 0xff8a2a, transparent: true, opacity: 0.95, fog: false });
+  // toneMapped off so the signal orange stays orange under the ACES curve
+  const ringMat = () => new THREE.MeshBasicMaterial({ color: 0xff8a2a, transparent: true, opacity: 0.95, fog: false, toneMapped: false });
   for (const step of sortie.steps) {
     if (step.type === 'rings') {
       step.rings.forEach((r, i) => {
         const g = new THREE.Group();
-        const torus = new THREE.Mesh(new THREE.TorusGeometry(r.r, 1.6, 8, 40), ringMat());
+        const torus = new THREE.Mesh(new THREE.TorusGeometry(r.r, 2.8, 10, 48), ringMat());
         const inner = new THREE.Mesh(new THREE.TorusGeometry(r.r * 0.35, 0.5, 6, 24), new THREE.MeshBasicMaterial({ color: 0xffe2a0, transparent: true, opacity: 0.5, fog: false }));
         g.add(torus, inner);
         const n = numberSprite(String(i + 1));
@@ -109,7 +110,7 @@ export function updateMarkers(markers, sortie, now) {
   for (const r of markers.rings) {
     const active = r.step === step && r.i === sortie.state.ring;
     const done = sortie.steps.indexOf(r.step) < sortie.index || (r.step === step && r.i < sortie.state.ring);
-    r.torus.material.color.set(active ? 0xffc23a : done ? 0x6fe08a : 0xff7a2a);
+    r.torus.material.color.set(active ? 0xff9a1a : done ? 0x6fe08a : 0xff5a1a);
     r.torus.material.opacity = done ? 0.25 : active ? 0.85 + 0.15 * Math.sin(now * 0.008) : 0.8;
     const s = active ? 1 + 0.04 * Math.sin(now * 0.008) : 1;
     r.g.scale.set(s, s, s);

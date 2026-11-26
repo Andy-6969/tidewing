@@ -44,20 +44,33 @@ export function buildTerrain(scene) {
   }
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
   geo.computeVertexNormals();
-  const ground = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }));
+  // a tiled detail texture (grass tufts, soil speckle) breaks up the flat facets up close
+  const ground = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, map: detailTexture() }));
   ground.receiveShadow = true;
   scene.add(ground);
 
-  const sea = new THREE.Mesh(
-    new THREE.PlaneGeometry(size * 4, size * 4, 1, 1).rotateX(-Math.PI / 2),
-    new THREE.MeshPhongMaterial({ color: 0x1f8fc4, transparent: true, opacity: 0.72, shininess: 90, specular: 0xbfe8ff }),
-  );
-  sea.position.y = 0;
-  scene.add(sea);
-
   scatterForest(scene);
   scatterVillages(scene);
-  return { ground, sea };
+  return { ground };
+}
+
+function detailTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d');
+  g.fillStyle = '#f2f2f2'; g.fillRect(0, 0, 128, 128);
+  const r = seeded(9);
+  for (let i = 0; i < 1400; i++) {
+    const v = 190 + Math.floor(r() * 65);
+    g.fillStyle = `rgb(${v},${v},${v})`;
+    g.fillRect(r() * 128, r() * 128, 1 + r() * 3, 1 + r() * 3);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(GRID * 1.5, GRID * 1.5);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  return t;
 }
 
 // mulberry32: a small seeded generator so every run plants the same forest
@@ -82,33 +95,48 @@ function nearRunway(x, z, pad) {
   });
 }
 
+// Two kinds of tree: dark pines on the slopes, round broadleaf crowns on brown trunks in the
+// lowlands and along the coast. Instanced, shadow-casting, tinted one by one.
 function scatterForest(scene) {
-  const trunk = new THREE.ConeGeometry(7, 22, 6);
-  trunk.translate(0, 11, 0);
-  const mat = new THREE.MeshLambertMaterial({ color: 0x3f7f35, flatShading: true });
-  const max = 4200;
-  const mesh = new THREE.InstancedMesh(trunk, mat, max);
+  const pineGeo = new THREE.ConeGeometry(6, 20, 7);
+  pineGeo.translate(0, 12, 0);
+  const crownGeo = new THREE.IcosahedronGeometry(7.5, 0);
+  crownGeo.translate(0, 13, 0);
+  const trunkGeo = new THREE.CylinderGeometry(0.9, 1.3, 9, 5);
+  trunkGeo.translate(0, 4.5, 0);
+  const max = 3200;
+  const pines = new THREE.InstancedMesh(pineGeo, new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true }), max);
+  const crowns = new THREE.InstancedMesh(crownGeo, new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true }), max);
+  const trunks = new THREE.InstancedMesh(trunkGeo, new THREE.MeshLambertMaterial({ color: 0x7a5233, flatShading: true }), max * 2);
+  for (const im of [pines, crowns, trunks]) { im.castShadow = true; im.receiveShadow = true; }
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3();
   const tint = new THREE.Color();
-  let n = 0;
+  let np = 0, nc = 0, nt = 0;
   const rand = seeded(1187);
-  for (let i = 0; i < 30000 && n < max; i++) {
+  for (let i = 0; i < 40000 && (np < max || nc < max); i++) {
     const x = (rand() - 0.5) * 13000;
     const z = (rand() - 0.5) * 13000;
     const h = heightAt(x, z);
-    if (h < 12 || h > 420) continue;
-    if (fbm(x / 260, z / 260, 3) < 0.5) continue;
+    if (h < 9 || h > 430) continue;
+    if (fbm(x / 260, z / 260, 3) < 0.5 && rand() > 0.12) continue;
     if (nearRunway(x, z, 160)) continue;
-    const k = 0.7 + ((i * 7919) % 100) / 160;
-    p.set(x, h - 1, z);
-    s.set(k, k * (0.9 + (i % 5) * 0.08), k);
+    const k = 0.65 + rand() * 0.6;
+    q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rand() * 6.28);
+    p.set(x, h - 0.8, z);
+    s.set(k, k * (0.85 + rand() * 0.35), k);
     m.compose(p, q, s);
-    mesh.setMatrixAt(n, m);
-    mesh.setColorAt(n, tint.setHSL(0.27 + (i % 7) * 0.008, 0.5, 0.28 + (i % 4) * 0.03));
-    n++;
+    if (h > 120 && np < max) {
+      pines.setMatrixAt(np, m);
+      pines.setColorAt(np++, tint.setHSL(0.31 + rand() * 0.04, 0.45, 0.24 + rand() * 0.06));
+      trunks.setMatrixAt(nt++, m);
+    } else if (nc < max) {
+      crowns.setMatrixAt(nc, m);
+      crowns.setColorAt(nc++, tint.setHSL(0.22 + rand() * 0.07, 0.55, 0.3 + rand() * 0.1));
+      trunks.setMatrixAt(nt++, m);
+    }
   }
-  mesh.count = n;
-  scene.add(mesh);
+  pines.count = np; crowns.count = nc; trunks.count = nt;
+  scene.add(pines, crowns, trunks);
 }
 
 function scatterVillages(scene) {

@@ -183,8 +183,16 @@ function callouts(g, cx, y, feed, now) {
   }
 }
 
-function windArrow(g, x, y, wind) {
-  g.fillStyle = 'rgba(8,16,24,0.6)'; g.beginPath(); g.roundRect(x, y, 128, 42, 8); g.fill();
+// Wind box: direction and strength, plus the headwind and crosswind it makes on the present heading.
+function windArrow(g, x, y, wind, headingRad) {
+  const rel = ((wind.fromDeg * Math.PI) / 180) - headingRad;
+  const hw = Math.round(wind.kt * Math.cos(rel)), xw = Math.round(wind.kt * Math.sin(rel));
+  g.fillStyle = 'rgba(8,16,24,0.6)'; g.beginPath(); g.roundRect(x, y, 128, 60, 8); g.fill();
+  g.font = 'bold 11px ui-monospace, monospace'; g.textAlign = 'left';
+  g.fillStyle = hw >= 0 ? '#9fe0a8' : '#ffb27a';
+  g.fillText(hw >= 0 ? `HW ${hw}` : `TW ${-hw}`, x + 10, y + 52);
+  g.fillStyle = Math.abs(xw) > 12 ? '#ff8a6a' : Math.abs(xw) > 7 ? AMBER : '#cfe3ee';
+  g.fillText(`XW ${Math.abs(xw)}${xw > 0 ? 'R' : xw < 0 ? 'L' : ''}`, x + 64, y + 52);
   g.save(); g.translate(x + 22, y + 21); g.rotate((wind.fromDeg * Math.PI) / 180 + Math.PI);
   g.strokeStyle = '#fff'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(0, 12); g.lineTo(0, -12); g.lineTo(-6, -5); g.moveTo(0, -12); g.lineTo(6, -5); g.stroke();
   g.restore();
@@ -214,7 +222,7 @@ export function drawHud(g, W, H, info) {
   missionCard(g, 16, 14, info);
   const mapS = Math.min(210, W * 0.17);
   drawMinimap(g, { x: W - mapS - 16, y: 14, w: mapS, h: mapS }, p, info.marks, { storm: info.storm });
-  windArrow(g, W - mapS - 16, mapS + 24, info.wind);
+  windArrow(g, W - mapS - 16, mapS + 24, info.wind, p.heading);
   cautions(g, W / 2, 82, info.warnings);
   callouts(g, W / 2, cy - 110, info.feed, info.now);
   const pw = Math.min(W - 24, 1060);

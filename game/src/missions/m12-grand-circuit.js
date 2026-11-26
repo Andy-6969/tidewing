@@ -14,7 +14,7 @@ export default {
   par: 300,
   limit: 600,
   brief: 'The Saltmere Cup. Twelve rings, five islands, one tank. Finish with a landing on Gullhaven 09.',
-  tip: 'Cut the corners, not the rings. Watch the fuel gauge after Cinder Key.',
+  tip: 'Gear up (G) after lift-off and lean the mixture (M) on the long legs, or the tank runs dry past Cinder Key. Gear down before Gullhaven: a belly landing ends the cup.',
   steps: [
     { type: 'takeoff' },
     { type: 'rings', rings: ringsAlong([[1700, 200, 100], [3300, -900, 120], [4600, -2600, 120], [3600, 1600, 90], [2600, 3600, 70], [1200, 4300, 60], [-1600, 3600, 80], [-2600, 2400, 160], [-4100, 600, 300], [-2400, -2600, 160], [-900, -3900, 200], [-1700, 300, 90]], 32) },

@@ -13,7 +13,7 @@ export default {
   par: 330,
   limit: 900,
   brief: 'Ferry flight with a 34% tank. Refuel at Cinder Key on the way, then land at Highcrag.',
-  tip: 'Cruise at 60% throttle: it burns half what full power does for most of the speed.',
+  tip: 'Cruise at 60% throttle with the mixture leaned (M): a quarter less fuel for a tenth less power. Watch FUEL TIGHT turn to FUEL OK.',
   steps: [
     { type: 'takeoff' },
     { type: 'refuel', field: 'CIN' },

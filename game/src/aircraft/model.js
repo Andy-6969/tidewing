@@ -128,6 +128,7 @@ export function buildAircraft(spec) {
   surfaces.rudder = rudder;
 
   // undercarriage
+  const gear = [];
   if (spec.layout === 'amphibian') {
     for (const side of [-1, 1]) {
       const fl = new THREE.Mesh(new THREE.CapsuleGeometry(0.34, 4.6, 4, 8).rotateX(Math.PI / 2), lambert(c.trim));
@@ -141,19 +142,26 @@ export function buildAircraft(spec) {
       }
     }
   } else {
+    // the main gear hangs from a pivot so the Swift can fold it up into the wing
     for (const [x, z] of [[-1.2, -0.6], [1.2, -0.6], [0, 5.2]]) {
+      const holder = new THREE.Group();
+      holder.position.set(x * 0.55, -0.15, z);
       const wheel = new THREE.Mesh(new THREE.CylinderGeometry(z > 0 ? 0.16 : 0.32, z > 0 ? 0.16 : 0.32, 0.18, 10).rotateZ(Math.PI / 2), lambert(0x222222));
-      wheel.position.set(x, z > 0 ? -0.15 : -1.0, z);
-      root.add(wheel);
+      wheel.position.set(x * 0.45, z > 0 ? 0 : -0.85, 0);
+      holder.add(wheel);
       if (z < 0) {
         const leg = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.9, 0.16), lambert(0x8a8a8a));
-        leg.position.set(x * 0.7, -0.55, z);
+        leg.position.set(x * 0.15, -0.4, 0);
         leg.rotation.z = x > 0 ? 0.5 : -0.5;
-        root.add(leg);
+        holder.add(leg);
       }
+      holder.userData.side = x === 0 ? 0 : Math.sign(x);
+      gear.push(holder);
+      root.add(holder);
     }
   }
-  root.userData = { prop, disc, surfaces };
+  root.traverse((o) => { if (o.isMesh && o !== disc && o !== canopy) o.castShadow = true; });
+  root.userData = { prop, disc, surfaces, gear, gearPos: 1 };
   return root;
 }
 
@@ -167,4 +175,11 @@ export function animateAircraft(mesh, plane, ctl, dt) {
   for (const f of surfaces.flaps) f.rotation.x = plane.flaps * 0.32;
   surfaces.elevator.rotation.x = -ctl.pitch * 0.45;
   surfaces.rudder.rotation.y = -ctl.yaw * 0.5;
+  // gear swings up over about two seconds: mains fold inward, the nose wheel tucks back
+  const u = mesh.userData;
+  u.gearPos += ((plane.gearDown ? 1 : 0) - u.gearPos) * Math.min(1, dt * 2.2);
+  for (const h of u.gear) {
+    if (h.userData.side) h.rotation.z = h.userData.side * (1 - u.gearPos) * 1.45;
+    else h.rotation.x = (1 - u.gearPos) * 1.4;
+  }
 }
