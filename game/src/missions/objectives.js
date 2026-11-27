@@ -40,6 +40,22 @@ export function targetOf(step, state) {
   }
 }
 
+// Short checklist line for a step that is done or still to come (the live one uses stepText).
+export function stepLabel(step) {
+  switch (step.type) {
+    case 'takeoff': return 'Take off';
+    case 'rings': return `Fly ${step.rings.length} rings`;
+    case 'land': return `Land at ${fieldById(step.field).name} ${String(Math.round(fieldById(step.field).heading / 10)).padStart(2, '0')}`;
+    case 'refuel': return `Refuel at ${fieldById(step.field).name}`;
+    case 'drop': return `Drop ${step.targets.length} crates`;
+    case 'scoop': return `Scoop ${step.need} L of sea water`;
+    case 'douse': return `Douse ${step.fires.length} fire${step.fires.length > 1 ? 's' : ''}`;
+    case 'photo': return `Photograph ${step.marks.length} vents`;
+    case 'pickup': return 'Pick up the survivors';
+    default: return step.type;
+  }
+}
+
 export function stepText(step, state, plane) {
   switch (step.type) {
     case 'takeoff': return 'Take off: full throttle, rotate at 50 kt';
@@ -48,7 +64,7 @@ export function stepText(step, state, plane) {
     case 'refuel': return `Land at ${fieldById(step.field).name}, stop to refuel`;
     case 'drop': return `Drop crates on target ${Math.min(state.hits + 1, step.targets.length)}/${step.targets.length} · ${plane.cargo} aboard [B]`;
     case 'scoop': return `Skim the sea to scoop water · ${Math.round(plane.tankLoad)}/${step.need} L`;
-    case 'douse': return `Douse fires: ${step.fires.filter((f) => f.out).length}/${step.fires.length} out · release [B]`;
+    case 'douse': return `Douse fires ${step.fires.filter((f) => f.out).length}/${step.fires.length} · drop [B]`;
     case 'photo': return `Survey marks: ${step.marks.filter((m) => m.shot).length}/${step.marks.length} below ${step.maxAgl} ft`;
     case 'pickup': return 'Land on the water in the rescue circle and stop';
     default: return '';

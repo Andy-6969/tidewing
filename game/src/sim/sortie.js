@@ -7,6 +7,7 @@ import { createWind, stepWind } from './wind.js';
 import { startStep, updateStep, targetOf, stepText } from '../missions/objectives.js';
 import { fieldById, runwayFrame } from '../world/islands.js';
 import { updateWarnings } from './warnings.js';
+import { updateRadio } from './radio.js';
 
 export function createSortie(mission) {
   const spec = FLEET[mission.aircraft];
@@ -92,6 +93,7 @@ export function tickSortie(sortie, ctl, dt) {
     else if (p.fuel <= 0 && p.onGround && p.stopped) fail(sortie, 'Out of fuel: the engine is dry', events);
   }
   updateWarnings(sortie, events);
+  updateRadio(sortie, events);
   return events;
 }
 

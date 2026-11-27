@@ -9,6 +9,7 @@ import { MISSIONS, loadProgress, saveResult, scoreSortie } from './missions/camp
 import { FLEET, FLEET_ORDER, stallSpeed } from './aircraft/fleet.js';
 import { buildAircraft, animateAircraft } from './aircraft/model.js';
 import { endurance } from './sim/flight-model.js';
+import { stepLabel } from './missions/objectives.js';
 import { buildTerrain } from './world/terrain.js';
 import { buildAirfields, updatePapi, windsockToward } from './world/airfields.js';
 import { buildSky, driftClouds, followCamera, aimSun } from './world/sky.js';
@@ -21,7 +22,7 @@ import { createParticles, stepParticles, emitWorld, emit } from './fx/particles.
 import { createFeel, feelEvents } from './fx/feel.js';
 import { bindInput, readControls, pressed, clearEdges } from './input.js';
 import { startAudio, updateAudio, playEvent } from './audio.js';
-import { windReadout } from './sim/wind.js';
+import { windReadout, weatherReadout } from './sim/wind.js';
 import { renderCampaign } from './ui/campaign-screen.js';
 import { renderDebrief } from './ui/debrief-screen.js';
 import { stageShot } from './shots.js';
@@ -161,9 +162,13 @@ export function drawFrame(W, H, now) {
   drawHud(hg, W, H, {
     plane: p, mission: s.mission, steps: s.steps, index: s.index, time: s.time, score: s.points,
     objective: objectiveLine(s), warnings: s.warnings, feed: app.feel.feed, now,
+    checklist: s.steps.map((st, i) => (i === s.index ? objectiveLine(s) : stepLabel(st))),
+    radio: s.radio && { ...s.radio, age: s.time - s.radio.t },
+    weather: weatherReadout(s.wind, p),
+    logbook: app.logbook ? { missions: MISSIONS, progress: app.progress, current: s.mission.id } : null,
     target, bugDeg, fpm: fpmPt && fpmPt.onScreen ? fpmPt : null, marks: mapMarks(s),
     wind: windReadout(s.wind), storm: s.mission.wind.storm, spec: { ...p.spec, stallKt: stallSpeed(p.spec, p.flaps) * 1.94384 },
-    hint: s.time < 12 && app.mode === 'flying' ? 'Shift/Ctrl throttle · W/S pitch · A/D roll · F flaps · M mixture · G gear · B release · click to fly with the mouse' : '',
+    keys: 'W/S pitch · A/D roll · Q/E rudder · Shift/Ctrl throttle · F flaps · M mixture · G gear · Space brake · B release · C camera · L logbook · P pause',
   });
 }
 
@@ -183,6 +188,7 @@ function frame(now) {
   if (app.mode === 'flying') {
     if (pressed('KeyP') || pressed('Escape')) { app.mode = 'paused'; screen.className = 'over'; screen.innerHTML = '<div class="pause"><h2>PAUSED</h2><p>P to resume · R to restart · M for the map</p></div>'; }
     if (pressed('KeyR')) { startMission(app.sortie.mission.id); return; }
+    if (pressed('KeyL')) app.logbook = !app.logbook;
     if (pressed('KeyC')) { app.camMode = (app.camMode + 1) % CAMERA_MODES.length; cam.mode = CAMERA_MODES[app.camMode]; }
     readControls(app.ctl, app.sortie.plane, 1 / 60);
     advance(app.clock, now, tick);

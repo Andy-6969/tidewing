@@ -1,5 +1,6 @@
 // Mission 12 · Grand Circuit: the Saltmere Cup. Twelve rings round all five islands in the Swift,
-// on a fuel load that leaves no room for a wide turn, finishing with a landing at Gullhaven.
+// on a fuel load that leaves no room for a wide turn, round a storm cell sitting inside the loop,
+// finishing with a landing at Gullhaven.
 import { ringsAlong } from './objectives.js';
 
 export default {
@@ -8,7 +9,8 @@ export default {
   region: 'Saltmere',
   aircraft: 'swift',
   weather: 'clear',
-  wind: { from: 270, speed: 5 },
+  // a storm cell squats inside the loop: cutting the inner corners costs airframe at race speed
+  wind: { from: 270, speed: 5, gust: 3, storm: { x: 500, z: 2200, r: 900 } },
   start: { field: 'GUL', along: -560 },
   fuel: 0.85,
   par: 300,

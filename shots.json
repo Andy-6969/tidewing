@@ -1,5 +1,5 @@
 [
-  { "name": "1-south-bay.jpg", "query": "?shot=cover" },
+  { "name": "1-grand-circuit.jpg", "query": "?shot=circuit&ring=6" },
   { "name": "2-campaign.jpg", "query": "?shot=map" },
   { "name": "3-fire-line.jpg", "query": "?shot=fire" },
   { "name": "4-debrief.jpg", "query": "?shot=debrief" }

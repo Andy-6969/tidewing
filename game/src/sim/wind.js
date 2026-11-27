@@ -37,6 +37,18 @@ export function stepWind(wind, plane, dt) {
   return wind.now;
 }
 
+// The weather radar card: turbulence level, gust spread and where the storm cell sits from here.
+export function weatherReadout(wind, plane) {
+  const turb = wind.inStorm ? 'SEVERE' : wind.gusting ? 'MODERATE' : wind.gust > 0 ? 'LIGHT' : 'NONE';
+  let cell = null;
+  if (wind.storm) {
+    const dx = wind.storm.x - plane.pos.x, dz = wind.storm.z - plane.pos.z;
+    const edge = Math.max(0, Math.hypot(dx, dz) - wind.storm.r);
+    cell = { km: edge / 1000, brg: Math.round(((Math.atan2(dx, -dz) * 180) / Math.PI + 360) % 360), inside: wind.inStorm };
+  }
+  return { turb, cell, gustKt: Math.round(wind.gust * 1.94384) };
+}
+
 export function windReadout(wind) {
   const v = wind.base;
   const from = (Math.atan2(-v.x, v.z) * 180) / Math.PI;

@@ -2,9 +2,11 @@
 //   heading tape with the target bug · speed tape (knots, stall band) · altitude tape (feet, radar
 //   altitude) · pitch ladder and flight-path marker · target box with distance and the leg's
 //   "NEXT" cue · mission card (objective, step pips, clock against par, score) · caution lights ·
-//   call-outs (RING +100, NEAR MISS, BUTTER 92 fpm) · wind arrow · the lit instrument panel · map.
+//   call-outs (RING +100, NEAR MISS, BUTTER 92 fpm) · wind arrow · weather radar · radio box ·
+//   pilot logbook (L) · key strip · the lit instrument panel · map.
 import { drawInstrumentPanel } from './instruments.js';
 import { drawMinimap } from './minimap.js';
+import { drawLogbook } from './logbook.js';
 
 const HUD = '#9dffb8', HUD_DIM = 'rgba(157,255,184,0.55)', SHADOW = 'rgba(0,20,10,0.75)', AMBER = '#ffcf6b';
 
@@ -132,26 +134,70 @@ function targetBox(g, t, W, H) {
   noGlow(g);
 }
 
+// Shortens text with an ellipsis until it fits maxW at the current font.
+function fit(g, text, maxW) {
+  if (g.measureText(text).width <= maxW) return text;
+  let t = text;
+  while (t.length > 4 && g.measureText(`${t}…`).width > maxW) t = t.slice(0, -1);
+  return `${t.trimEnd()}…`;
+}
+
+// Mission card: the whole objective checklist, ticked as each step is done, the live step in amber.
 function missionCard(g, x, y, info) {
-  const w = 360, h = 118;
+  const n = info.checklist.length;
+  const w = cardW(info.W), h = 84 + n * 21;
   g.fillStyle = 'rgba(8,16,24,0.72)'; g.beginPath(); g.roundRect(x, y, w, h, 12); g.fill();
   g.strokeStyle = 'rgba(255,207,107,0.6)'; g.lineWidth = 1.5; g.stroke();
   g.fillStyle = AMBER; g.font = 'bold 12px system-ui, sans-serif'; g.textAlign = 'left';
-  g.fillText(`MISSION ${info.mission.id}/12 · ${info.mission.region.toUpperCase()}`, x + 14, y + 22);
+  g.fillText(fit(g, `MISSION ${info.mission.id}/12 · ${info.mission.region.toUpperCase()} · ${info.spec.name.toUpperCase()}`, w - 28), x + 14, y + 22);
   g.fillStyle = '#fff'; g.font = 'bold 21px system-ui, sans-serif';
   g.fillText(info.mission.name, x + 14, y + 47);
-  g.font = '14px system-ui, sans-serif'; g.fillStyle = '#dfe9f0';
-  g.fillText(`▸ ${info.objective}`, x + 14, y + 71);
-  // step pips: one per objective step
-  const n = info.steps.length;
   for (let i = 0; i < n; i++) {
-    g.fillStyle = i < info.index ? '#46d36b' : i === info.index ? AMBER : 'rgba(255,255,255,0.25)';
-    g.beginPath(); g.roundRect(x + 14 + i * 30, y + 82, 24, 7, 3); g.fill();
+    const yy = y + 70 + i * 21;
+    const done = i < info.index, live = i === info.index;
+    g.strokeStyle = done ? '#46d36b' : live ? AMBER : 'rgba(255,255,255,0.35)'; g.lineWidth = 1.5;
+    g.strokeRect(x + 15, yy - 10, 11, 11);
+    if (done) { g.fillStyle = '#46d36b'; g.fillRect(x + 17, yy - 8, 7, 7); }
+    if (live) { g.fillStyle = AMBER; g.fillRect(x + 18, yy - 7, 5, 5); }
+    g.font = live ? 'bold 14px system-ui, sans-serif' : '13px system-ui, sans-serif';
+    g.fillStyle = done ? '#8fdc9f' : live ? '#fff' : 'rgba(223,233,240,0.55)';
+    g.fillText(fit(g, info.checklist[i], w - 46), x + 34, yy);
   }
   g.font = 'bold 14px ui-monospace, monospace'; g.fillStyle = info.time > info.mission.par ? '#ff8a6a' : '#fff';
-  g.fillText(`${fmtTime(info.time)} / PAR ${fmtTime(info.mission.par)}`, x + 14, y + 108);
+  g.fillText(`${fmtTime(info.time)} / PAR ${fmtTime(info.mission.par)}`, x + 14, y + h - 12);
   g.fillStyle = AMBER; g.textAlign = 'right';
-  g.fillText(`${info.score} PTS`, x + w - 14, y + 108);
+  g.fillText(`${info.score} PTS`, x + w - 14, y + h - 12);
+  return h;
+}
+
+// Left-column width: stays left of the speed tape however wide the screen is.
+function cardW(W) { return Math.max(220, Math.min(360, W / 2 - 380 - 30)); }
+
+// Radio box above the panel: who is calling, on what frequency, and the call itself (wrapped).
+function radioBox(g, x, y, radio, now) {
+  if (!radio) return;
+  const w = 380;
+  g.font = '13px system-ui, sans-serif';
+  const words = radio.text.split(' '), lines = [];
+  let line = '';
+  for (const wd of words) { const t = line ? `${line} ${wd}` : wd; if (g.measureText(t).width > w - 28) { lines.push(line); line = wd; } else line = t; }
+  lines.push(line);
+  const h = 30 + lines.slice(0, 3).length * 17;
+  const fresh = Math.max(0, 1 - (radio.age ?? 99) / 1.2);
+  g.fillStyle = 'rgba(8,16,24,0.74)'; g.beginPath(); g.roundRect(x, y - h, w, h, 10); g.fill();
+  g.strokeStyle = fresh > 0 ? `rgba(95,200,255,${0.5 + fresh * 0.5})` : 'rgba(95,200,255,0.45)'; g.lineWidth = 1.5; g.stroke();
+  g.textAlign = 'left'; g.fillStyle = '#5fc8ff'; g.font = 'bold 11px system-ui, sans-serif';
+  g.fillText(`RADIO · ${radio.freq} · ${radio.who.toUpperCase()}`, x + 14, y - h + 18);
+  g.fillStyle = '#eef4f8'; g.font = '13px system-ui, sans-serif';
+  lines.slice(0, 3).forEach((l, i) => g.fillText(l, x + 14, y - h + 36 + i * 17));
+}
+
+// One line of every key along the top of the instrument panel.
+function keyStrip(g, cx, y, text) {
+  g.font = '11px system-ui, sans-serif'; g.textAlign = 'center';
+  const tw = g.measureText(text).width + 24;
+  g.fillStyle = 'rgba(8,16,24,0.6)'; g.beginPath(); g.roundRect(cx - tw / 2, y - 14, tw, 19, 9); g.fill();
+  g.fillStyle = '#cfe3ee'; g.fillText(text, cx, y);
 }
 
 function cautions(g, cx, y, warnings) {
@@ -187,7 +233,7 @@ function callouts(g, cx, y, feed, now) {
 function windArrow(g, x, y, wind, headingRad) {
   const rel = ((wind.fromDeg * Math.PI) / 180) - headingRad;
   const hw = Math.round(wind.kt * Math.cos(rel)), xw = Math.round(wind.kt * Math.sin(rel));
-  g.fillStyle = 'rgba(8,16,24,0.6)'; g.beginPath(); g.roundRect(x, y, 128, 60, 8); g.fill();
+  g.fillStyle = 'rgba(8,16,24,0.6)'; g.beginPath(); g.roundRect(x, y, 150, 60, 8); g.fill();
   g.font = 'bold 11px ui-monospace, monospace'; g.textAlign = 'left';
   g.fillStyle = hw >= 0 ? '#9fe0a8' : '#ffb27a';
   g.fillText(hw >= 0 ? `HW ${hw}` : `TW ${-hw}`, x + 10, y + 52);
@@ -200,6 +246,27 @@ function windArrow(g, x, y, wind, headingRad) {
   g.fillText(`WIND ${String(wind.fromDeg).padStart(3, '0')}°/${wind.kt} kt`, x + 40, y + 18);
   g.fillStyle = wind.storm ? '#ff8a6a' : wind.gusting ? AMBER : '#9fb8c8'; g.font = '11px system-ui, sans-serif';
   g.fillText(wind.storm ? 'STORM CELL' : wind.gusting ? 'GUSTING' : 'STEADY', x + 40, y + 34);
+}
+
+// Weather radar card under the wind box: turbulence, gust spread, and the storm cell's range and
+// bearing (or that you are inside it).
+function weatherCard(g, x, y, w, wx) {
+  const h = 76;
+  g.fillStyle = 'rgba(8,16,24,0.6)'; g.beginPath(); g.roundRect(x, y, w, h, 8); g.fill();
+  g.textAlign = 'left'; g.fillStyle = AMBER; g.font = 'bold 11px system-ui, sans-serif';
+  g.fillText('WEATHER RADAR', x + 10, y + 16);
+  const rows = [
+    ['TURBULENCE', wx.turb, wx.turb === 'SEVERE' ? '#ff6a4a' : wx.turb === 'MODERATE' ? AMBER : wx.turb === 'LIGHT' ? '#cfe3ee' : '#7fe39a'],
+    ['STORM CELL', wx.cell ? (wx.cell.inside ? 'INSIDE' : `${wx.cell.km.toFixed(1)} km ${String(wx.cell.brg).padStart(3, '0')}°`) : 'NONE', wx.cell ? (wx.cell.inside || wx.cell.km < 1 ? '#ff6a4a' : AMBER) : '#7fe39a'],
+    ['GUSTS', wx.gustKt ? `±${wx.gustKt} kt` : 'NIL', wx.gustKt > 8 ? AMBER : '#cfe3ee'],
+  ];
+  g.font = '11px system-ui, sans-serif';
+  rows.forEach(([k, v, c], i) => {
+    g.fillStyle = '#9fb8c8'; g.textAlign = 'left'; g.fillText(k, x + 10, y + 34 + i * 15);
+    g.fillStyle = c; g.textAlign = 'right'; g.font = 'bold 11px system-ui, sans-serif'; g.fillText(v, x + w - 10, y + 34 + i * 15);
+    g.font = '11px system-ui, sans-serif';
+  });
+  g.textAlign = 'left';
 }
 
 // info: everything the frame needs (see main.js drawFrame)
@@ -219,18 +286,16 @@ export function drawHud(g, W, H, info) {
   // vertical speed beside the altitude tape
   g.fillStyle = HUD; g.font = 'bold 13px ui-monospace, monospace'; g.textAlign = 'left';
   g.fillText(`${p.vel.y >= 0 ? '▲' : '▼'}${Math.abs(Math.round(p.vel.y * 196.85 / 10) * 10)}`, W / 2 + 392, cy + 5);
-  missionCard(g, 16, 14, info);
+  const cardH = missionCard(g, 16, 14, { ...info, W });
+  if (info.logbook) drawLogbook(g, 16, 14 + cardH + 8, cardW(W), info.logbook);
   const mapS = Math.min(210, W * 0.17);
   drawMinimap(g, { x: W - mapS - 16, y: 14, w: mapS, h: mapS }, p, info.marks, { storm: info.storm });
   windArrow(g, W - mapS - 16, mapS + 24, info.wind, p.heading);
+  if (info.weather) weatherCard(g, W - mapS - 16, mapS + 92, mapS, info.weather);
   cautions(g, W / 2, 82, info.warnings);
   callouts(g, W / 2, cy - 110, info.feed, info.now);
   const pw = Math.min(W - 24, 1060);
   drawInstrumentPanel(g, { x: (W - pw) / 2, y: H - panelH, w: pw, h: panelH }, p, info);
-  if (info.hint) {
-    g.fillStyle = 'rgba(8,16,24,0.6)'; g.font = '12px system-ui, sans-serif'; g.textAlign = 'left';
-    const tw = g.measureText(info.hint).width + 20;
-    g.beginPath(); g.roundRect(16, 140, tw, 24, 6); g.fill();
-    g.fillStyle = '#dfe9f0'; g.fillText(info.hint, 26, 156);
-  }
+  radioBox(g, 16, H - panelH - 30, info.radio);
+  if (info.keys) keyStrip(g, W / 2, H - panelH - 8, info.keys);
 }

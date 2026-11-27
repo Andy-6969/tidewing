@@ -57,8 +57,32 @@ export function stageShot(params, k) {
     place(s.plane, r.x - Math.sin(a) * 420, r.y + 28, r.z + Math.cos(a) * 420, hdg + 4, 52, -3, -8);
     s.plane.throttle = app.ctl.throttle = 0.62;
     s.plane.fuel = s.plane.spec.fuel * 0.82;
+    s.radio = { who: 'Gullhaven Tower', freq: '118.30', t: 73.2, text: `Kestrel, ring 3 dead centre, 6 to go. Next bears ${String(Math.round((hdg + 360) % 360)).padStart(3, '0')}, 0.4 km. Then the western hills, watch the sink off the ridge.` };
     k.cam.mode = params.get('cam') || 'chase';
     settle(k, 2.4, (p) => ({ ...hold, roll: (-0.12 - p.bank) * 2, pitch: (-0.06 - p.pitch) * 2 - (p.vel.y + 2) * 0.06 }));
+    callout(app.feel, 'BULLSEYE +150', 'good', true);
+  }
+  if (kind === 'circuit') {
+    // Grand Circuit in the Swift: gear up, mixture lean on the long leg, logbook open (L)
+    startMission(12);
+    app.mode = 'shot';
+    app.logbook = true;
+    app.progress = { stars: { 1: 3, 2: 3, 3: 2, 4: 3, 5: 2, 6: 3, 7: 2, 8: 1, 9: 2, 10: 1, 11: 0, 12: 0 }, best: {} };
+    const s = app.sortie;
+    const n = Number(params.get('ring') || 6);
+    s.index = 1; s.state.ring = n; s.points = 1150; s.bullseyes = 3; s.time = 168;
+    const r = s.steps[1].rings[n], from = s.steps[1].rings[n - 1];
+    const hdg = (Math.atan2(r.x - from.x, -(r.z - from.z)) * 180) / Math.PI;
+    const a = (hdg * Math.PI) / 180;
+    const back = Number(params.get('back') || 520);
+    place(s.plane, r.x - Math.sin(a) * back, r.y + 26, r.z + Math.cos(a) * back, hdg + 3, 70, -2, Number(params.get('bank') || -10));
+    s.plane.gearDown = false; s.plane.lean = true;
+    s.plane.throttle = app.ctl.throttle = 0.78;
+    s.plane.fuel = s.plane.spec.fuel * 0.41;
+    s.radio = { who: 'Saltmere Radio', freq: '124.75', t: 166, text: `Swift, ring ${n} clean, ${12 - n} to go. Next bears ${String(Math.round((hdg + 360) % 360)).padStart(3, '0')}. Fuel is tight to Gullhaven, stay lean.` };
+    k.cam.mode = params.get('cam') || 'chase';
+    const bank = (Number(params.get('bank') || -10) * Math.PI) / 180;
+    settle(k, 2.2, (p) => ({ ...hold, roll: (bank - p.bank) * 2, pitch: (-0.04 - p.pitch) * 2 - (p.vel.y + 1) * 0.05 }));
     callout(app.feel, 'BULLSEYE +150', 'good', true);
   }
   if (kind === 'vista') {
@@ -101,6 +125,7 @@ export function stageShot(params, k) {
     const gy = groundY(f.x, f.z);
     place(s.plane, f.x - 520, 150, f.z + 90, 80, 46, -3, 0);
     s.plane.throttle = app.ctl.throttle = 0.8;
+    s.radio = { who: 'Saltmere Radio', freq: '124.75', t: 140, text: 'Pelican, copy: first fire out. Second fire bearing 080, 0.5 km. Tank full, drop from 120 ft and pull up over the ridge.' };
     settle(k, 5.6, (p) => ({ ...hold, roll: (-0.05 - p.bank) * 2, pitch: (125 + gy - p.pos.y) * 0.01 - p.vel.y * 0.05 }));
   }
   if (kind === 'debrief' || kind === 'approach') {
